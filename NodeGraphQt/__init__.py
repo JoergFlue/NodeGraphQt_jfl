@@ -64,30 +64,30 @@ from .custom_widgets.nodes_tree import NodesTreeWidget
 from .custom_widgets.nodes_palette import NodesPaletteWidget
 from .custom_widgets.properties_bin.node_property_widgets import (
     NodePropEditorWidget,
-    PropertiesBinWidget
+    PropertiesBinWidget,
 )
 
 
 __version__ = VERSION
 __all__ = [
-    'BackdropNode',
-    'BaseNode',
-    'BaseNodeCircle',
-    'GroupNode',
-    'LICENSE',
-    'NodeBaseWidget',
-    'NodeGraph',
-    'NodeGraphCommand',
-    'NodeGraphMenu',
-    'NodeObject',
-    'NodesPaletteWidget',
-    'NodePropEditorWidget',
-    'NodesTreeWidget',
-    'NodesMenu',
-    'Port',
-    'PropertiesBinWidget',
-    'SubGraph',
-    'VERSION',
-    'constants',
-    'custom_widgets'
+    "BackdropNode",
+    "BaseNode",
+    "BaseNodeCircle",
+    "GroupNode",
+    "LICENSE",
+    "NodeBaseWidget",
+    "NodeGraph",
+    "NodeGraphCommand",
+    "NodeGraphMenu",
+    "NodeObject",
+    "NodesPaletteWidget",
+    "NodePropEditorWidget",
+    "NodesTreeWidget",
+    "NodesMenu",
+    "Port",
+    "PropertiesBinWidget",
+    "SubGraph",
+    "VERSION",
+    "constants",
+    "custom_widgets",
 ]

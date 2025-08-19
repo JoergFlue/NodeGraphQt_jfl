@@ -1,6 +1,52 @@
 #!/usr/bin/python
 from Qt import QtGui, QtCore, QtWidgets
 
+# Qt6 compatibility for QGraphicsItem flags
+try:
+    ITEM_IS_SELECTABLE = QtWidgets.QGraphicsItem.GraphicsItemFlag.ItemIsSelectable
+except AttributeError:
+    ITEM_IS_SELECTABLE = QtWidgets.QGraphicsItem.ItemIsSelectable
+
+try:
+    ITEM_IS_MOVABLE = QtWidgets.QGraphicsItem.GraphicsItemFlag.ItemIsMovable
+except AttributeError:
+    ITEM_IS_MOVABLE = QtWidgets.QGraphicsItem.ItemIsMovable
+
+try:
+    ITEM_SENDS_SCENE_POSITION_CHANGES = QtWidgets.QGraphicsItem.GraphicsItemFlag.ItemSendsScenePositionChanges
+except AttributeError:
+    ITEM_SENDS_SCENE_POSITION_CHANGES = QtWidgets.QGraphicsItem.ItemSendsScenePositionChanges
+
+# Qt6 compatibility for QGraphicsItem.ItemPositionChange
+try:
+    ITEM_POSITION_CHANGE = QtWidgets.QGraphicsItem.GraphicsItemChange.ItemPositionChange
+except AttributeError:
+    ITEM_POSITION_CHANGE = QtWidgets.QGraphicsItem.ItemPositionChange
+
+# Qt6 compatibility for Qt.SizeFDiagCursor
+try:
+    SIZE_FDIAG_CURSOR = QtCore.Qt.CursorShape.SizeFDiagCursor
+except AttributeError:
+    SIZE_FDIAG_CURSOR = QtCore.Qt.SizeFDiagCursor
+
+# Qt6 compatibility for Qt.NoPen
+try:
+    QT_NOPEN = QtCore.Qt.PenStyle.NoPen
+except AttributeError:
+    QT_NOPEN = QtCore.Qt.NoPen
+
+# Qt6 compatibility for Qt.NoBrush
+try:
+    QT_NOBRUSH = QtCore.Qt.BrushStyle.NoBrush
+except AttributeError:
+    QT_NOBRUSH = QtCore.Qt.NoBrush
+
+# Qt6 compatibility for Qt.AlignCenter
+try:
+    QT_ALIGNCENTER = QtCore.Qt.AlignmentFlag.AlignCenter
+except AttributeError:
+    QT_ALIGNCENTER = QtCore.Qt.AlignCenter
+
 from NodeGraphQt.constants import Z_VAL_BACKDROP, NodeEnum
 from NodeGraphQt.qgraphics.node_abstract import AbstractNodeItem
 from NodeGraphQt.qgraphics.pipe import PipeItem
@@ -18,11 +64,11 @@ class BackdropSizer(QtWidgets.QGraphicsItem):
 
     def __init__(self, parent=None, size=6.0):
         super(BackdropSizer, self).__init__(parent)
-        self.setFlag(QtWidgets.QGraphicsItem.ItemIsSelectable, True)
-        self.setFlag(QtWidgets.QGraphicsItem.ItemIsMovable, True)
-        self.setFlag(QtWidgets.QGraphicsItem.ItemSendsScenePositionChanges, True)
-        self.setCursor(QtGui.QCursor(QtCore.Qt.SizeFDiagCursor))
-        self.setToolTip('double-click auto resize')
+        self.setFlag(ITEM_IS_SELECTABLE, True)
+        self.setFlag(ITEM_IS_MOVABLE, True)
+        self.setFlag(ITEM_SENDS_SCENE_POSITION_CHANGES, True)
+        self.setCursor(QtGui.QCursor(SIZE_FDIAG_CURSOR))
+        self.setToolTip("double-click auto resize")
         self._size = size
 
     @property
@@ -38,7 +84,7 @@ class BackdropSizer(QtWidgets.QGraphicsItem):
         return QtCore.QRectF(0.5, 0.5, self._size, self._size)
 
     def itemChange(self, change, value):
-        if change == QtWidgets.QGraphicsItem.ItemPositionChange:
+        if change == ITEM_POSITION_CHANGE:
             item = self.parentItem()
             mx, my = item.minimum_size
             x = mx if value.x() < mx else value.x()
@@ -79,10 +125,12 @@ class BackdropSizer(QtWidgets.QGraphicsItem):
 
         margin = 1.0
         rect = self.boundingRect()
-        rect = QtCore.QRectF(rect.left() + margin,
-                             rect.top() + margin,
-                             rect.width() - (margin * 2),
-                             rect.height() - (margin * 2))
+        rect = QtCore.QRectF(
+            rect.left() + margin,
+            rect.top() + margin,
+            rect.width() - (margin * 2),
+            rect.height() - (margin * 2),
+        )
 
         item = self.parentItem()
         if item and item.selected:
@@ -95,7 +143,7 @@ class BackdropSizer(QtWidgets.QGraphicsItem):
         path.lineTo(rect.bottomRight())
         path.lineTo(rect.bottomLeft())
         painter.setBrush(color)
-        painter.setPen(QtCore.Qt.NoPen)
+        painter.setPen(QT_NOPEN)
         painter.fillPath(path, painter.brush())
 
         painter.restore()
@@ -111,10 +159,10 @@ class BackdropNodeItem(AbstractNodeItem):
         parent (QtWidgets.QGraphicsItem): parent item.
     """
 
-    def __init__(self, name='backdrop', text='', parent=None):
+    def __init__(self, name="backdrop", text="", parent=None):
         super(BackdropNodeItem, self).__init__(name, parent)
         self.setZValue(Z_VAL_BACKDROP)
-        self._properties['backdrop_text'] = text
+        self._properties["backdrop_text"] = text
         self._min_size = 80, 80
         self._sizer = BackdropSizer(self, 26.0)
         self._sizer.set_pos(*self._min_size)
@@ -161,17 +209,12 @@ class BackdropNodeItem(AbstractNodeItem):
         self._height = pos.y() + self._sizer.size
 
     def on_sizer_pos_mouse_release(self):
-        size = {
-            'pos': self.xy_pos,
-            'width': self._width,
-            'height': self._height}
-        self.viewer().node_backdrop_updated.emit(
-            self.id, 'sizer_mouse_release', size)
+        size = {"pos": self.xy_pos, "width": self._width, "height": self._height}
+        self.viewer().node_backdrop_updated.emit(self.id, "sizer_mouse_release", size)
 
     def on_sizer_double_clicked(self):
         size = self.calc_backdrop_size()
-        self.viewer().node_backdrop_updated.emit(
-            self.id, 'sizer_double_clicked', size)
+        self.viewer().node_backdrop_updated.emit(self.id, "sizer_double_clicked", size)
 
     def paint(self, painter, option, widget):
         """
@@ -184,66 +227,72 @@ class BackdropNodeItem(AbstractNodeItem):
             widget (QtWidgets.QWidget): not used.
         """
         painter.save()
-        painter.setPen(QtCore.Qt.NoPen)
-        painter.setBrush(QtCore.Qt.NoBrush)
+        painter.setPen(QT_NOPEN)
+        painter.setBrush(QT_NOBRUSH)
 
         margin = 1.0
         rect = self.boundingRect()
-        rect = QtCore.QRectF(rect.left() + margin,
-                             rect.top() + margin,
-                             rect.width() - (margin * 2),
-                             rect.height() - (margin * 2))
+        rect = QtCore.QRectF(
+            rect.left() + margin,
+            rect.top() + margin,
+            rect.width() - (margin * 2),
+            rect.height() - (margin * 2),
+        )
 
         radius = 2.6
         color = (self.color[0], self.color[1], self.color[2], 50)
         painter.setBrush(QtGui.QColor(*color))
-        painter.setPen(QtCore.Qt.NoPen)
+        painter.setPen(QT_NOPEN)
         painter.drawRoundedRect(rect, radius, radius)
 
         top_rect = QtCore.QRectF(rect.x(), rect.y(), rect.width(), 26.0)
         painter.setBrush(QtGui.QBrush(QtGui.QColor(*self.color)))
-        painter.setPen(QtCore.Qt.NoPen)
+        painter.setPen(QT_NOPEN)
         painter.drawRoundedRect(top_rect, radius, radius)
         for pos in [top_rect.left(), top_rect.right() - 5.0]:
-            painter.drawRect(
-                QtCore.QRectF(pos, top_rect.bottom() - 5.0, 5.0, 5.0))
+            painter.drawRect(QtCore.QRectF(pos, top_rect.bottom() - 5.0, 5.0, 5.0))
 
         if self.backdrop_text:
             painter.setPen(QtGui.QColor(*self.text_color))
             txt_rect = QtCore.QRectF(
-                top_rect.x() + 5.0, top_rect.height() + 3.0,
-                rect.width() - 5.0, rect.height())
+                top_rect.x() + 5.0,
+                top_rect.height() + 3.0,
+                rect.width() - 5.0,
+                rect.height(),
+            )
             painter.setPen(QtGui.QColor(*self.text_color))
-            painter.drawText(txt_rect,
-                             QtCore.Qt.AlignLeft | QtCore.Qt.TextWordWrap,
-                             self.backdrop_text)
+            painter.drawText(
+                txt_rect,
+                QtCore.Qt.AlignLeft | QtCore.Qt.TextWordWrap,
+                self.backdrop_text,
+            )
 
         if self.selected:
             sel_color = [x for x in NodeEnum.SELECTED_COLOR.value]
             sel_color[-1] = 15
             painter.setBrush(QtGui.QColor(*sel_color))
-            painter.setPen(QtCore.Qt.NoPen)
+            painter.setPen(QT_NOPEN)
             painter.drawRoundedRect(rect, radius, radius)
 
-        txt_rect = QtCore.QRectF(top_rect.x(), top_rect.y(),
-                                 rect.width(), top_rect.height())
+        txt_rect = QtCore.QRectF(
+            top_rect.x(), top_rect.y(), rect.width(), top_rect.height()
+        )
         painter.setPen(QtGui.QColor(*self.text_color))
-        painter.drawText(txt_rect, QtCore.Qt.AlignCenter, self.name)
+        painter.drawText(txt_rect, QT_ALIGNCENTER, self.name)
 
         border = 0.8
         border_color = self.color
         if self.selected and NodeEnum.SELECTED_BORDER_COLOR.value:
             border = 1.0
             border_color = NodeEnum.SELECTED_BORDER_COLOR.value
-        painter.setBrush(QtCore.Qt.NoBrush)
+        painter.setBrush(QT_NOBRUSH)
         painter.setPen(QtGui.QPen(QtGui.QColor(*border_color), border))
         painter.drawRoundedRect(rect, radius, radius)
 
         painter.restore()
 
     def get_nodes(self, inc_intersects=False):
-        mode = {True: QtCore.Qt.IntersectsItemShape,
-                False: QtCore.Qt.ContainsItemShape}
+        mode = {True: QtCore.Qt.IntersectsItemShape, False: QtCore.Qt.ContainsItemShape}
         nodes = []
         if self.scene():
             polygon = self.mapToScene(self.boundingRect())
@@ -263,17 +312,14 @@ class BackdropNodeItem(AbstractNodeItem):
         else:
             center = self.mapToScene(self.boundingRect().center())
             nodes_rect = QtCore.QRectF(
-                center.x(), center.y(),
-                self._min_size[0], self._min_size[1]
+                center.x(), center.y(), self._min_size[0], self._min_size[1]
             )
 
         padding = 40
         return {
-            'pos': [
-                nodes_rect.x() - padding, nodes_rect.y() - padding
-            ],
-            'width': nodes_rect.width() + (padding * 2),
-            'height': nodes_rect.height() + (padding * 2)
+            "pos": [nodes_rect.x() - padding, nodes_rect.y() - padding],
+            "width": nodes_rect.width() + (padding * 2),
+            "height": nodes_rect.height() + (padding * 2),
         }
 
     @property
@@ -286,11 +332,11 @@ class BackdropNodeItem(AbstractNodeItem):
 
     @property
     def backdrop_text(self):
-        return self._properties['backdrop_text']
+        return self._properties["backdrop_text"]
 
     @backdrop_text.setter
     def backdrop_text(self, text):
-        self._properties['backdrop_text'] = text
+        self._properties["backdrop_text"] = text
         self.update(self.boundingRect())
 
     @AbstractNodeItem.width.setter
@@ -305,7 +351,7 @@ class BackdropNodeItem(AbstractNodeItem):
 
     def from_dict(self, node_dict):
         super().from_dict(node_dict)
-        custom_props = node_dict.get('custom') or {}
+        custom_props = node_dict.get("custom") or {}
         for prop_name, value in custom_props.items():
-            if prop_name == 'backdrop_text':
+            if prop_name == "backdrop_text":
                 self.backdrop_text = value

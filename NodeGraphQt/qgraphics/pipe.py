@@ -10,14 +10,20 @@ from NodeGraphQt.constants import (
     PortTypeEnum,
     ITEM_CACHE_MODE,
     Z_VAL_PIPE,
-    Z_VAL_NODE_WIDGET
+    Z_VAL_NODE_WIDGET,
 )
 from NodeGraphQt.qgraphics.port import PortItem
 
+# Qt6 compatibility for QPainter.Antialiasing
+try:
+    PAINTER_ANTIALIASING = QtGui.QPainter.RenderHint.Antialiasing
+except AttributeError:
+    PAINTER_ANTIALIASING = QtGui.QPainter.Antialiasing
+
 PIPE_STYLES = {
-    PipeEnum.DRAW_TYPE_DEFAULT.value: QtCore.Qt.SolidLine,
-    PipeEnum.DRAW_TYPE_DASHED.value: QtCore.Qt.DashLine,
-    PipeEnum.DRAW_TYPE_DOTTED.value: QtCore.Qt.DotLine
+    PipeEnum.DRAW_TYPE_DEFAULT.value: QtCore.Qt.PenStyle.SolidLine,
+    PipeEnum.DRAW_TYPE_DASHED.value: QtCore.Qt.PenStyle.DashLine,
+    PipeEnum.DRAW_TYPE_DOTTED.value: QtCore.Qt.PenStyle.DotLine,
 }
 
 
@@ -30,7 +36,7 @@ class PipeItem(QtWidgets.QGraphicsPathItem):
         super(PipeItem, self).__init__()
         self.setZValue(Z_VAL_PIPE)
         self.setAcceptHoverEvents(True)
-        self.setFlag(QtWidgets.QGraphicsItem.ItemIsSelectable)
+        self.setFlag(QtWidgets.QGraphicsItem.GraphicsItemFlag.ItemIsSelectable)
         self.setCacheMode(ITEM_CACHE_MODE)
 
         self._color = PipeEnum.COLOR.value
@@ -48,17 +54,14 @@ class PipeItem(QtWidgets.QGraphicsPathItem):
 
         self._dir_pointer = QtWidgets.QGraphicsPolygonItem(self)
         self._dir_pointer.setPolygon(self._poly)
-        self._dir_pointer.setFlag(
-            QtWidgets.QGraphicsPathItem.ItemIsSelectable, False
-        )
+        self._dir_pointer.setFlag(QtWidgets.QGraphicsItem.GraphicsItemFlag.ItemIsSelectable, False)
 
         self.reset()
 
     def __repr__(self):
-        in_name = self._input_port.name if self._input_port else ''
-        out_name = self._output_port.name if self._output_port else ''
-        return '{}.Pipe(\'{}\', \'{}\')'.format(
-            self.__module__, in_name, out_name)
+        in_name = self._input_port.name if self._input_port else ""
+        out_name = self._output_port.name if self._output_port else ""
+        return "{}.Pipe('{}', '{}')".format(self.__module__, in_name, out_name)
 
     def hoverEnterEvent(self, event):
         self.activate()
@@ -74,7 +77,7 @@ class PipeItem(QtWidgets.QGraphicsPathItem):
             self.highlight()
 
     def itemChange(self, change, value):
-        if change == QtWidgets.QGraphicsPathItem.ItemSelectedChange and self.scene():
+        if change == QtWidgets.QGraphicsItem.GraphicsItemChange.ItemSelectedChange and self.scene():
             if value:
                 self.highlight()
             else:
@@ -102,7 +105,7 @@ class PipeItem(QtWidgets.QGraphicsPathItem):
 
         painter.setPen(pen)
         painter.setBrush(self.brush())
-        painter.setRenderHint(QtGui.QPainter.Antialiasing, True)
+        painter.setRenderHint(PAINTER_ANTIALIASING, True)
         painter.drawPath(self.path())
 
         # QPaintDevice: Cannot destroy paint device that is being painted.
@@ -133,8 +136,7 @@ class PipeItem(QtWidgets.QGraphicsPathItem):
         self._dir_pointer.setVisible(True)
         loc_pt = self.path().pointAtPercent(0.49)
         tgt_pt = self.path().pointAtPercent(0.51)
-        radians = math.atan2(tgt_pt.y() - loc_pt.y(),
-                             tgt_pt.x() - loc_pt.x())
+        radians = math.atan2(tgt_pt.y() - loc_pt.y(), tgt_pt.x() - loc_pt.x())
         degrees = math.degrees(radians) - 90
         self._dir_pointer.setRotation(degrees)
         self._dir_pointer.setPos(self.path().pointAtPercent(0.5))
@@ -231,7 +233,7 @@ class PipeItem(QtWidgets.QGraphicsPathItem):
             self.setPath(path)
         elif self.viewer_pipe_layout() == PipeLayoutEnum.ANGLE.value:
             ctr_offset_y1, ctr_offset_y2 = pos1.y(), pos2.y()
-            distance = abs(ctr_offset_y1 - ctr_offset_y2)/2
+            distance = abs(ctr_offset_y1 - ctr_offset_y2) / 2
             if start_port.port_type == PortTypeEnum.IN.value:
                 ctr_offset_y1 -= distance
                 ctr_offset_y2 += distance
@@ -318,12 +320,14 @@ class PipeItem(QtWidgets.QGraphicsPathItem):
 
         # visibility check for connected pipe.
         if self.input_port and self.output_port:
-            is_visible = all([
-                self._input_port.isVisible(),
-                self._output_port.isVisible(),
-                self._input_port.node.isVisible(),
-                self._output_port.node.isVisible()
-            ])
+            is_visible = all(
+                [
+                    self._input_port.isVisible(),
+                    self._output_port.isVisible(),
+                    self._input_port.node.isVisible(),
+                    self._output_port.node.isVisible(),
+                ]
+            )
             self.setVisible(is_visible)
 
             # don't draw pipe if a port or node is not visible.
@@ -338,15 +342,11 @@ class PipeItem(QtWidgets.QGraphicsPathItem):
         if end_port and not self.viewer().acyclic:
             if end_port.node == start_port.node:
                 if direction is LayoutDirectionEnum.VERTICAL.value:
-                    self._draw_path_cycled_vertical(
-                        start_port, pos1, pos2, path
-                    )
+                    self._draw_path_cycled_vertical(start_port, pos1, pos2, path)
                     self._draw_direction_pointer()
                     return
                 elif direction is LayoutDirectionEnum.HORIZONTAL.value:
-                    self._draw_path_cycled_horizontal(
-                        start_port, pos1, pos2, path
-                    )
+                    self._draw_path_cycled_horizontal(start_port, pos1, pos2, path)
                     self._draw_direction_pointer()
                     return
 
@@ -429,14 +429,14 @@ class PipeItem(QtWidgets.QGraphicsPathItem):
         pen.setWidth(width)
         pen.setColor(QtGui.QColor(*color))
         pen.setStyle(PIPE_STYLES.get(style))
-        pen.setJoinStyle(QtCore.Qt.MiterJoin)
-        pen.setCapStyle(QtCore.Qt.RoundCap)
+        pen.setJoinStyle(QtCore.Qt.PenJoinStyle.MiterJoin)
+        pen.setCapStyle(QtCore.Qt.PenCapStyle.RoundCap)
         self.setPen(pen)
-        self.setBrush(QtGui.QBrush(QtCore.Qt.NoBrush))
+        self.setBrush(QtGui.QBrush(QtCore.Qt.BrushStyle.NoBrush))
 
         pen = self._dir_pointer.pen()
-        pen.setJoinStyle(QtCore.Qt.MiterJoin)
-        pen.setCapStyle(QtCore.Qt.RoundCap)
+        pen.setJoinStyle(QtCore.Qt.PenJoinStyle.MiterJoin)
+        pen.setCapStyle(QtCore.Qt.PenCapStyle.RoundCap)
         pen.setWidth(width)
         pen.setColor(QtGui.QColor(*color))
         self._dir_pointer.setPen(pen)
@@ -447,7 +447,7 @@ class PipeItem(QtWidgets.QGraphicsPathItem):
         self.set_pipe_styling(
             color=PipeEnum.ACTIVE_COLOR.value,
             width=3,
-            style=PipeEnum.DRAW_TYPE_DEFAULT.value
+            style=PipeEnum.DRAW_TYPE_DEFAULT.value,
         )
 
     def active(self):
@@ -458,7 +458,7 @@ class PipeItem(QtWidgets.QGraphicsPathItem):
         self.set_pipe_styling(
             color=PipeEnum.HIGHLIGHT_COLOR.value,
             width=2,
-            style=PipeEnum.DRAW_TYPE_DEFAULT.value
+            style=PipeEnum.DRAW_TYPE_DEFAULT.value,
         )
 
     def highlighted(self):
@@ -479,10 +479,7 @@ class PipeItem(QtWidgets.QGraphicsPathItem):
             port1 (PortItem): port item object.
             port2 (PortItem): port item object.
         """
-        ports = {
-            port1.port_type: port1,
-            port2.port_type: port2
-        }
+        ports = {port1.port_type: port1, port2.port_type: port2}
         self.input_port = ports[PortTypeEnum.IN.value]
         self.output_port = ports[PortTypeEnum.OUT.value]
         ports[PortTypeEnum.IN.value].add_pipe(self)
@@ -567,7 +564,7 @@ class LivePipeItem(PipeItem):
         pen = self._idx_pointer.pen()
         pen.setWidth(self.pen().width())
         pen.setColor(self.pen().color())
-        pen.setJoinStyle(QtCore.Qt.MiterJoin)
+        pen.setJoinStyle(QtCore.Qt.PenJoinStyle.MiterJoin)
         self._idx_pointer.setPen(pen)
 
         color = self.pen().color()
@@ -616,21 +613,21 @@ class LivePipeItem(PipeItem):
         if self.viewer_layout_direction() is LayoutDirectionEnum.VERTICAL.value:
             text_pos = (
                 cursor_pos.x() + (text_rect.width() / 2.5),
-                cursor_pos.y() - (text_rect.height() / 2)
+                cursor_pos.y() - (text_rect.height() / 2),
             )
             if start_port.port_type == PortTypeEnum.OUT.value:
                 transform.rotate(180)
         elif self.viewer_layout_direction() is LayoutDirectionEnum.HORIZONTAL.value:
             text_pos = (
                 cursor_pos.x() - (text_rect.width() / 2),
-                cursor_pos.y() - (text_rect.height() * 1.25)
+                cursor_pos.y() - (text_rect.height() * 1.25),
             )
             if start_port.port_type == PortTypeEnum.IN.value:
                 transform.rotate(-90)
             else:
                 transform.rotate(90)
         self._idx_text.setPos(*text_pos)
-        self._idx_text.setPlainText('{}'.format(start_port.name))
+        self._idx_text.setPlainText("{}".format(start_port.name))
 
         self._idx_pointer.setPolygon(transform.map(self._poly))
 
@@ -651,7 +648,7 @@ class LivePipePolygonItem(QtWidgets.QGraphicsPolygonItem):
 
     def __init__(self, parent):
         super(LivePipePolygonItem, self).__init__(parent)
-        self.setFlag(QtWidgets.QGraphicsItem.ItemIsSelectable, True)
+        self.setFlag(QtWidgets.QGraphicsItem.GraphicsItemFlag.ItemIsSelectable, True)
 
     def paint(self, painter, option, widget):
         """

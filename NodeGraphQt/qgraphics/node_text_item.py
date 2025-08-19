@@ -1,5 +1,31 @@
 from Qt import QtWidgets, QtCore, QtGui
 
+# Qt6 compatibility for QGraphicsItem.ItemIsFocusable
+try:
+    ITEM_IS_FOCUSABLE = QtWidgets.QGraphicsItem.GraphicsItemFlag.ItemIsFocusable
+except AttributeError:
+    ITEM_IS_FOCUSABLE = QtWidgets.QGraphicsItem.ItemIsFocusable
+
+# Qt6 compatibility for cursor shapes
+try:
+    CURSOR_ARROW = QtCore.Qt.CursorShape.ArrowCursor
+    CURSOR_IBEAM = QtCore.Qt.CursorShape.IBeamCursor
+except AttributeError:
+    CURSOR_ARROW = QtCore.Qt.ArrowCursor
+    CURSOR_IBEAM = QtCore.Qt.IBeamCursor
+
+# Qt6 compatibility for text interaction flags
+try:
+    NO_TEXT_INTERACTION = QtCore.Qt.TextInteractionFlag.NoTextInteraction
+    TEXT_EDITABLE = QtCore.Qt.TextInteractionFlag.TextEditable
+    TEXT_SELECTABLE_BY_MOUSE = QtCore.Qt.TextInteractionFlag.TextSelectableByMouse
+    TEXT_SELECTABLE_BY_KEYBOARD = QtCore.Qt.TextInteractionFlag.TextSelectableByKeyboard
+except AttributeError:
+    NO_TEXT_INTERACTION = QtCore.Qt.NoTextInteraction
+    TEXT_EDITABLE = QtCore.Qt.TextEditable
+    TEXT_SELECTABLE_BY_MOUSE = QtCore.Qt.TextSelectableByMouse
+    TEXT_SELECTABLE_BY_KEYBOARD = QtCore.Qt.TextSelectableByKeyboard
+
 
 class NodeTextItem(QtWidgets.QGraphicsTextItem):
     """
@@ -65,12 +91,12 @@ class NodeTextItem(QtWidgets.QGraphicsTextItem):
             return
         if value:
             self.setTextInteractionFlags(
-                QtCore.Qt.TextEditable |
-                QtCore.Qt.TextSelectableByMouse |
-                QtCore.Qt.TextSelectableByKeyboard
+                TEXT_EDITABLE
+                | TEXT_SELECTABLE_BY_MOUSE
+                | TEXT_SELECTABLE_BY_KEYBOARD
             )
         else:
-            self.setTextInteractionFlags(QtCore.Qt.NoTextInteraction)
+            self.setTextInteractionFlags(NO_TEXT_INTERACTION)
             cursor = self.textCursor()
             cursor.clearSelection()
             self.setTextCursor(cursor)
@@ -98,13 +124,13 @@ class NodeTextItem(QtWidgets.QGraphicsTextItem):
         """
         self._locked = state
         if self._locked:
-            self.setFlag(QtWidgets.QGraphicsItem.ItemIsFocusable, False)
-            self.setCursor(QtCore.Qt.ArrowCursor)
-            self.setToolTip('')
+            self.setFlag(ITEM_IS_FOCUSABLE, False)
+            self.setCursor(CURSOR_ARROW)
+            self.setToolTip("")
         else:
-            self.setFlag(QtWidgets.QGraphicsItem.ItemIsFocusable, True)
-            self.setToolTip('double-click to edit node name.')
-            self.setCursor(QtCore.Qt.IBeamCursor)
+            self.setFlag(ITEM_IS_FOCUSABLE, True)
+            self.setToolTip("double-click to edit node name.")
+            self.setCursor(CURSOR_IBEAM)
 
     @property
     def node(self):

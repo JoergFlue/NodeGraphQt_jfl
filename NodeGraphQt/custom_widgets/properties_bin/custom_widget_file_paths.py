@@ -28,13 +28,13 @@ class PropFilePath(BaseProperty):
         hbox.addWidget(self._ledit)
         hbox.addWidget(_button)
 
-        self._ext = '*'
+        self._ext = "*"
         self._file_directory = None
 
     def _on_select_file(self):
-        file_path = FileDialog.getOpenFileName(self,
-                                               file_dir=self._file_directory,
-                                               ext_filter=self._ext)
+        file_path = FileDialog.getOpenFileName(
+            self, file_dir=self._file_directory, ext_filter=self._ext
+        )
         file = file_path[0] or None
         if file:
             self.set_value(file)
@@ -46,7 +46,7 @@ class PropFilePath(BaseProperty):
         self.value_changed.emit(self.get_name(), value)
 
     def set_file_ext(self, ext=None):
-        self._ext = ext or '*'
+        self._ext = ext or "*"
 
     def set_file_directory(self, directory):
         self._file_directory = directory
@@ -68,9 +68,9 @@ class PropFileSavePath(PropFilePath):
     """
 
     def _on_select_file(self):
-        file_path = FileDialog.getSaveFileName(self,
-                                               file_dir=self._file_directory,
-                                               ext_filter=self._ext)
+        file_path = FileDialog.getSaveFileName(
+            self, file_dir=self._file_directory, ext_filter=self._ext
+        )
         file = file_path[0] or None
         if file:
             self.set_value(file)

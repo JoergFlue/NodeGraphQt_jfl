@@ -11,6 +11,7 @@ To load this extension, add:
 :copyright: Kai Welke.
 :license: MIT, see LICENSE for details
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, fields
@@ -135,24 +136,24 @@ def update_global_context(app: Sphinx, doctree: Node, docname: str) -> None:
         app.builder.globalcontext["docsearch"] = True
         app.builder.globalcontext["docsearch_app_id"] = app.config.docsearch_app_id
         app.builder.globalcontext["docsearch_api_key"] = app.config.docsearch_api_key
-        app.builder.globalcontext[
-            "docsearch_index_name"
-        ] = app.config.docsearch_index_name
-        app.builder.globalcontext[
-            "docsearch_container"
-        ] = app.config.docsearch_container
-        app.builder.globalcontext[
-            "docsearch_initial_query"
-        ] = app.config.docsearch_initial_query
-        app.builder.globalcontext[
-            "docsearch_placeholder"
-        ] = app.config.docsearch_placeholder
-        app.builder.globalcontext[
-            "docsearch_search_parameter"
-        ] = app.config.docsearch_search_parameter
-        app.builder.globalcontext[
-            "docsearch_missing_results_url"
-        ] = app.config.docsearch_missing_results_url
+        app.builder.globalcontext["docsearch_index_name"] = (
+            app.config.docsearch_index_name
+        )
+        app.builder.globalcontext["docsearch_container"] = (
+            app.config.docsearch_container
+        )
+        app.builder.globalcontext["docsearch_initial_query"] = (
+            app.config.docsearch_initial_query
+        )
+        app.builder.globalcontext["docsearch_placeholder"] = (
+            app.config.docsearch_placeholder
+        )
+        app.builder.globalcontext["docsearch_search_parameter"] = (
+            app.config.docsearch_search_parameter
+        )
+        app.builder.globalcontext["docsearch_missing_results_url"] = (
+            app.config.docsearch_missing_results_url
+        )
 
 
 def remove_script_files(

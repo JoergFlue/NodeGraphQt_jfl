@@ -11,7 +11,7 @@ from .prop_widgets_base import (
     PropComboBox,
     PropCheckBox,
     PropSpinBox,
-    PropDoubleSpinBox
+    PropDoubleSpinBox,
 )
 
 
